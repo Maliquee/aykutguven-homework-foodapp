@@ -1,0 +1,187 @@
+#include "CustomerMenu.h"
+#include <iostream>
+#include <stdexcept>
+#include <utility>
+#include "CashOnDelivery.h"
+#include "CreditCard.h"
+#include "DebitCard.h"
+#include "InputHelper.h"
+using namespace std;
+
+CustomerMenu::CustomerMenu(int customerId, const string& customerName, ShopService& shopService,
+                           CartService& cartService, OrderService& orderService, RatingService& ratingService)
+    : customerId(customerId), customerName(customerName), shopService(shopService),
+      cartService(cartService), orderService(orderService), ratingService(ratingService) {}
+
+string CustomerMenu::getTitle() const { return "Customer Menu - " + customerName; }
+
+void CustomerMenu::printOptions() const {
+    cout << "1. List shops\n"
+         << "2. Browse a shop / add to cart\n"
+         << "3. View cart\n"
+         << "4. Place order\n"
+         << "5. My orders\n"
+         << "6. Rate a delivered order\n"
+         << "0. Logout\n";
+}
+
+int CustomerMenu::getOptionCount() const { return 6; }
+
+void CustomerMenu::handleChoice(int choice) {
+    switch (choice) {
+        case 1: listShops();    break;
+        case 2: browseShop();   break;
+        case 3: manageCart();   break;
+        case 4: placeOrder();   break;
+        case 5: listMyOrders(); break;
+        case 6: rateOrder();    break;
+        default: break;
+    }
+}
+
+void CustomerMenu::listShops() const {
+    const vector<Shop>& shops = shopService.getAllShops();
+    if (shops.empty()) {
+        cout << "No shops yet.\n";
+        return;
+    }
+    for (const Shop& shop : shops) {
+        cout << "[" << shop.getId() << "] " << shop.getName() << " - Rating: ";
+        if (shop.getRatingCount() == 0)
+            cout << "no ratings yet\n";
+        else
+            cout << shop.getAverageRating() << " (" << shop.getRatingCount() << " ratings)\n";
+    }
+}
+
+void CustomerMenu::browseShop() {
+    listShops();
+    int shopId = InputHelper::readInt("Shop id (0 = back): ", 0, 1000000);
+    if (shopId == 0)
+        return;
+
+    const Shop* shop = shopService.getShop(shopId);
+    if (shop == nullptr)
+        throw runtime_error("Shop not found");
+
+    cout << "\n--- " << shop->getName() << " ---\n";
+    for (const Product& product : shop->getProducts()) {
+        cout << "[" << product.getId() << "] " << product.getName() << " - " << product.getPrice()
+             << " TL (stock: " << product.getStock() << ")\n";
+    }
+
+    while (true) {
+        int productId = InputHelper::readInt("Product id to add (0 = back): ", 0, 1000000);
+        if (productId == 0)
+            return;
+        int quantity = InputHelper::readInt("Quantity: ", 1, 1000);
+
+        // Tasarım kararı: sepet tek mağazaya bağlı
+        if (!cart.isEmpty() && cart.getShopId() != shopId) {
+            if (!InputHelper::readYesNo("Your cart has items from another shop. Clear the cart?"))
+                continue;
+            cart.clear();
+        }
+
+        try {
+            cartService.addToCart(cart, shopId, productId, quantity);
+            cout << "Added to cart. Cart total: " << cart.getTotal() << " TL\n";
+        } catch (const exception& e) {
+            cout << "Error: " << e.what() << "\n";
+        }
+    }
+}
+
+void CustomerMenu::printCart() const {
+    if (cart.isEmpty()) {
+        cout << "Your cart is empty.\n";
+        return;
+    }
+    const Shop* shop = shopService.getShop(cart.getShopId());
+    cout << "Cart (" << (shop != nullptr ? shop->getName() : "unknown shop") << "):\n";
+    for (const CartItem& item : cart.getItems()) {
+        cout << "  [" << item.getProductId() << "] " << item.getProductName() << " x" << item.getQuantity()
+             << " = " << item.getSubtotal() << " TL\n";
+    }
+    cout << "Total: " << cart.getTotal() << " TL\n";
+}
+
+void CustomerMenu::manageCart() {
+    while (true) {
+        printCart();
+        if (cart.isEmpty())
+            return;
+
+        cout << "1. Change quantity  2. Remove item  3. Clear cart  0. Back\n";
+        int choice = InputHelper::readInt("Choice: ", 0, 3);
+        if (choice == 0)
+            return;
+
+        if (choice == 1) {
+            int productId = InputHelper::readInt("Product id: ", 1, 1000000);
+            int quantity = InputHelper::readInt("New quantity: ", 1, 1000);
+            cartService.updateQuantity(cart, productId, quantity);
+        } else if (choice == 2) {
+            int productId = InputHelper::readInt("Product id: ", 1, 1000000);
+            cartService.removeFromCart(cart, productId);
+        } else {
+            cart.clear();
+        }
+    }
+}
+
+// ÇOK BİÇİMLİLİK: Seçime göre farklı alt sınıf oluşturulur ama hepsi Payment olarak tutulur
+unique_ptr<Payment> CustomerMenu::choosePayment(double amount) {
+    cout << "Payment method:\n"
+         << "1. Cash on delivery\n"
+         << "2. Credit card\n"
+         << "3. Debit card\n";
+    int choice = InputHelper::readInt("Choice: ", 1, 3);
+
+    if (choice == 1)
+        return make_unique<CashOnDelivery>(amount);
+
+    string cardNumber = InputHelper::readString("Card number (16 digits): ");
+    string expiry = InputHelper::readString("Expiry date (MM/YY): ");
+    if (choice == 2) {
+        int installments = InputHelper::readInt("Installments (1-12): ", 1, 12);
+        return make_unique<CreditCard>(amount, cardNumber, expiry, installments);
+    }
+    return make_unique<DebitCard>(amount, cardNumber, expiry);
+}
+
+void CustomerMenu::placeOrder() {
+    if (cart.isEmpty())
+        throw runtime_error("Cannot place an order with an empty cart");
+
+    printCart();
+    unique_ptr<Payment> payment = choosePayment(cart.getTotal());
+    int orderId = orderService.placeOrder(customerId, cart, std::move(payment));
+    cout << "Order #" << orderId << " has been placed. Thank you!\n";
+}
+
+void CustomerMenu::listMyOrders() {
+    vector<const Order*> orders = orderService.getCustomerOrders(customerId);
+    if (orders.empty()) {
+        cout << "You have no orders yet.\n";
+        return;
+    }
+    for (const Order* order : orders) {
+        const Shop* shop = shopService.getShop(order->getShopId());
+        cout << "\nShop: " << (shop != nullptr ? shop->getName() : "(deleted shop)");
+        if (order->isDelivered())
+            cout << (order->isRated() ? " | rated" : " | not rated yet");
+        cout << "\n";
+        printOrder(*order);
+    }
+}
+
+void CustomerMenu::rateOrder() {
+    listMyOrders();
+    int orderId = InputHelper::readInt("Order id to rate (0 = back): ", 0, 1000000);
+    if (orderId == 0)
+        return;
+    int score = InputHelper::readInt("Score (1-5): ", 1, 5);
+    ratingService.rateOrder(customerId, orderId, score);
+    cout << "Thank you for your rating!\n";
+}
