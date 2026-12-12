@@ -26,7 +26,7 @@ public:
 
     // Menü ID sorarken kullanır: bulunamazsa hata fırlatır
     void ensureShopExists(int shopId);
-    void ensureProductExists(int shopId, int productId);
+    const Product& getProduct(int shopId, int productId);
 
     // Admin: mağaza + sahibinin hesabı birlikte oluşturulur / silinir
     int createShop(const std::string& shopName, const std::string& ownerName,

@@ -73,6 +73,11 @@ void Order::advanceStatus() {
     }
 }
 
+bool Order::canAdvance() const {
+    return status == OrderStatus::Received || status == OrderStatus::Preparing
+        || status == OrderStatus::Shipped;
+}
+
 bool Order::canBeCancelled() const {
     return status == OrderStatus::Received || status == OrderStatus::Preparing;
 }

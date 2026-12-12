@@ -61,6 +61,28 @@ vector<const Order*> OrderService::getShopOrders(int shopId) const {
     return result;
 }
 
+vector<const Order*> OrderService::getAdvanceableOrders(int shopId) const {
+    vector<const Order*> result;
+    for (const Order& order : orderRepository.getAll()) {
+        if (order.getShopId() == shopId && order.canAdvance())
+            result.push_back(&order);
+    }
+    return result;
+}
+
+vector<const Order*> OrderService::getCancellableOrders(int shopId) const {
+    vector<const Order*> result;
+    for (const Order& order : orderRepository.getAll()) {
+        if (order.getShopId() == shopId && order.canBeCancelled())
+            result.push_back(&order);
+    }
+    return result;
+}
+
+const Order& OrderService::getShopOrder(int shopId, int orderId) {
+    return getShopOrderOrThrow(shopId, orderId);
+}
+
 // Mağaza sahibi yalnızca kendi mağazasının siparişini değiştirebilir
 Order& OrderService::getShopOrderOrThrow(int shopId, int orderId) {
     Order* order = orderRepository.findById(orderId);

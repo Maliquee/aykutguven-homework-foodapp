@@ -24,6 +24,9 @@ public:
 
     std::vector<const Order*> getCustomerOrders(int customerId) const;
     std::vector<const Order*> getShopOrders(int shopId) const;
+    std::vector<const Order*> getAdvanceableOrders(int shopId) const;
+    std::vector<const Order*> getCancellableOrders(int shopId) const;
+    const Order& getShopOrder(int shopId, int orderId);   // bulunamazsa hata fırlatır
 
     // Menü sipariş numarasını sorarken kullanır: geçersizse hata fırlatır
     void ensureCanAdvance(int shopId, int orderId);

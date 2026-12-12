@@ -35,8 +35,8 @@ void ShopService::ensureShopExists(int shopId) {
     getShopOrThrow(shopId);
 }
 
-void ShopService::ensureProductExists(int shopId, int productId) {
-    getProductOrThrow(shopId, productId);
+const Product& ShopService::getProduct(int shopId, int productId) {
+    return getProductOrThrow(shopId, productId);
 }
 
 int ShopService::createShop(const string& shopName, const string& ownerName,

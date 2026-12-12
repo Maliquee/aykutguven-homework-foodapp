@@ -1,4 +1,5 @@
 #include "ShopOwnerMenu.h"
+#include <exception>
 #include <iostream>
 #include <stdexcept>
 #include "InputHelper.h"
@@ -15,30 +16,53 @@ string ShopOwnerMenu::getTitle() const {
 }
 
 void ShopOwnerMenu::printOptions() const {
-    cout << "1. List products\n"
-         << "2. Add product\n"
-         << "3. Remove product\n"
-         << "4. Update price\n"
-         << "5. Add stock\n"
-         << "6. View incoming orders\n"
-         << "7. Advance order status\n"
-         << "8. Cancel order\n"
+    cout << "1. Manage products\n"
+         << "2. View incoming orders\n"
          << "0. Logout\n";
 }
 
-int ShopOwnerMenu::getOptionCount() const { return 8; }
+int ShopOwnerMenu::getOptionCount() const { return 2; }
 
 void ShopOwnerMenu::handleChoice(int choice) {
     switch (choice) {
-        case 1: listProducts();  break;
-        case 2: addProduct();    break;
-        case 3: removeProduct(); break;
-        case 4: updatePrice();   break;
-        case 5: addStock();      break;
-        case 6: listOrders();    break;
-        case 7: advanceOrder();  break;
-        case 8: cancelOrder();   break;
+        case 1: manageProducts();     break;
+        case 2: showIncomingOrders(); break;
         default: break;
+    }
+}
+
+// ===================== Ürünler =====================
+
+void ShopOwnerMenu::manageProducts() {
+    // Her işlemden sonra liste güncel haliyle yeniden gösterilir; 0 ile ana menüye dönülür
+    while (true) {
+        cout << "\n--- Products ---\n";
+        bool hasProducts = listProducts();
+
+        cout << "\n1. Add product\n";
+        if (hasProducts) {   // silme / güncelleme yalnızca ürün varsa anlamlı
+            cout << "2. Remove product\n"
+                 << "3. Update price\n"
+                 << "4. Add stock\n";
+        }
+        cout << "0. Back\n";
+
+        int choice = InputHelper::readInt("Choice: ", 0, hasProducts ? 4 : 1);
+        if (choice == 0)
+            return;
+
+        // Hata olursa ana menüye atılmaz, ürünler ekranında kalınır
+        try {
+            switch (choice) {
+                case 1: addProduct();    break;
+                case 2: removeProduct(); break;
+                case 3: updatePrice();   break;
+                case 4: addStock();      break;
+                default: break;
+            }
+        } catch (const exception& e) {
+            cout << "Error: " << e.what() << "\n";
+        }
     }
 }
 
@@ -58,14 +82,12 @@ bool ShopOwnerMenu::listProducts() const {
 }
 
 int ShopOwnerMenu::askProductId(const string& prompt) {
-    if (!listProducts())
-        return 0;
     while (true) {
         int productId = InputHelper::readInt(prompt, 0, 1000000);
         if (productId == 0)
             return 0;
         try {
-            shopService.ensureProductExists(shopId, productId);
+            shopService.getProduct(shopId, productId);   // yoksa hata fırlatır
             return productId;
         } catch (const exception& e) {
             cout << "Error: " << e.what() << "\n";   // hatalıysa aynı soru tekrar sorulur
@@ -85,8 +107,14 @@ void ShopOwnerMenu::removeProduct() {
     int productId = askProductId("Product id to remove (0 = back): ");
     if (productId == 0)
         return;
+
+    string name = shopService.getProduct(shopId, productId).getName();
+    if (!InputHelper::readYesNo("Are you sure you want to remove '" + name + "'?")) {
+        cout << "Product was not removed.\n";
+        return;
+    }
     shopService.removeProduct(shopId, productId);
-    cout << "Product removed.\n";
+    cout << "'" << name << "' removed.\n";
 }
 
 void ShopOwnerMenu::updatePrice() {
@@ -105,6 +133,49 @@ void ShopOwnerMenu::addStock() {
     int amount = InputHelper::readInt("Amount to add: ", 1, 100000);
     shopService.addStock(shopId, productId, amount);
     cout << "Stock updated.\n";
+}
+
+// ===================== Siparişler =====================
+
+void ShopOwnerMenu::showIncomingOrders() {
+    while (true) {
+        cout << "\n--- Incoming orders ---\n";
+        if (!listOrders())
+            return;
+
+        // Hangi siparişlerin ilerletilip iptal edilebileceğine servis karar verir
+        vector<const Order*> advanceableOrders = orderService.getAdvanceableOrders(shopId);
+        vector<const Order*> cancellableOrders = orderService.getCancellableOrders(shopId);
+
+        // Seçenekler yalnızca uygun sipariş varsa gösterilir; numaralar görünenlere göre verilir
+        int optionCount = 0;
+        int advanceOption = -1;
+        int cancelOption = -1;
+        cout << "\n";
+        if (!advanceableOrders.empty()) {
+            advanceOption = ++optionCount;
+            cout << advanceOption << ". Advance order status\n";
+        }
+        if (!cancellableOrders.empty()) {
+            cancelOption = ++optionCount;
+            cout << cancelOption << ". Cancel order\n";
+        }
+        cout << "0. Back\n";
+
+        int choice = InputHelper::readInt("Choice: ", 0, optionCount);
+        if (choice == 0)
+            return;
+
+        // Hata olursa ana menüye atılmaz, siparişler ekranında kalınır
+        try {
+            if (choice == advanceOption)
+                advanceOrder(advanceableOrders);
+            else if (choice == cancelOption)
+                cancelOrder(cancellableOrders);
+        } catch (const exception& e) {
+            cout << "Error: " << e.what() << "\n";
+        }
+    }
 }
 
 bool ShopOwnerMenu::listOrders() {
@@ -126,8 +197,6 @@ bool ShopOwnerMenu::listOrders() {
 
 // forCancel: true ise iptal edilebilirlik, false ise ilerletilebilirlik kontrol edilir
 int ShopOwnerMenu::askOrderId(const string& prompt, bool forCancel) {
-    if (!listOrders())
-        return 0;
     while (true) {
         int orderId = InputHelper::readInt(prompt, 0, 1000000);
         if (orderId == 0)
@@ -139,25 +208,34 @@ int ShopOwnerMenu::askOrderId(const string& prompt, bool forCancel) {
                 orderService.ensureCanAdvance(shopId, orderId);
             return orderId;
         } catch (const exception& e) {
-            cout << "Error: " << e.what() << "\n";
+            cout << "Error: " << e.what() << "\n";   // hatalıysa aynı soru tekrar sorulur
         }
     }
 }
 
-void ShopOwnerMenu::advanceOrder() {
-    int orderId = askOrderId("Order id (0 = back): ", false);
+void ShopOwnerMenu::advanceOrder(const vector<const Order*>& advanceableOrders) {
+    printOrderIds("Orders that can be advanced: ", advanceableOrders);
+    int orderId = askOrderId("Order id to advance (0 = back): ", false);
     if (orderId == 0)
         return;
+
+    string oldStatus = statusToString(orderService.getShopOrder(shopId, orderId).getStatus());
     orderService.advanceOrderStatus(shopId, orderId);
-    cout << "Order status updated.\n";
+    string newStatus = statusToString(orderService.getShopOrder(shopId, orderId).getStatus());
+    cout << "Order #" << orderId << ": " << oldStatus << " -> " << newStatus << "\n";
 }
 
-void ShopOwnerMenu::cancelOrder() {
+void ShopOwnerMenu::cancelOrder(const vector<const Order*>& cancellableOrders) {
+    printOrderIds("Orders that can be cancelled: ", cancellableOrders);
     int orderId = askOrderId("Order id to cancel (0 = back): ", true);
     if (orderId == 0)
         return;
-    if (!InputHelper::readYesNo("Are you sure you want to cancel this order?"))
+
+    if (!InputHelper::readYesNo("Are you sure you want to cancel order #" + to_string(orderId)
+                                + "? Stock will be restored.")) {
+        cout << "Order was not cancelled.\n";
         return;
+    }
     orderService.cancelOrder(shopId, orderId);
-    cout << "Order cancelled. Stock has been restored.\n";
+    cout << "Order #" << orderId << " cancelled. Stock has been restored.\n";
 }

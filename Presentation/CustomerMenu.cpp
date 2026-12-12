@@ -237,13 +237,7 @@ void CustomerMenu::printCustomerOrder(const Order& order) const {
 
 void CustomerMenu::rateOrder(const vector<const Order*>& rateableOrders) {
     // Siparişler zaten listelendi; burada yalnızca puanlanabilir numaralar gösterilir
-    cout << "Rateable orders: ";
-    for (size_t i = 0; i < rateableOrders.size(); i++) {
-        if (i > 0)
-            cout << ", ";
-        cout << "#" << rateableOrders[i]->getId();
-    }
-    cout << "\n";
+    printOrderIds("Rateable orders: ", rateableOrders);
 
     // Sipariş numarası girildiği anda kontrol edilir; geçersizse tekrar sorulur
     int orderId;

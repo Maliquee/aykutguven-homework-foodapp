@@ -22,6 +22,16 @@ void Menu::run() {
     }
 }
 
+void Menu::printOrderIds(const string& label, const vector<const Order*>& orders) {
+    cout << label;
+    for (size_t i = 0; i < orders.size(); i++) {
+        if (i > 0)
+            cout << ", ";
+        cout << "#" << orders[i]->getId();
+    }
+    cout << "\n";
+}
+
 void Menu::printOrder(const Order& order) {
     cout << "Order #" << order.getId()
          << " | Status: " << statusToString(order.getStatus())

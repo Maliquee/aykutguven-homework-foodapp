@@ -27,7 +27,29 @@ Veriler programın çalıştığı klasördeki `users.txt`, `shops.txt`, `orders
 | Customer | mehmet@pdk.com | 1234 |
 | Customer | zeynep@pdk.com | 1234 |
 
-Kartlı ödemede kart numarası 16 rakam, son kullanma tarihi `MM/YY` olmalıdır (ör. `1234567812345678`, `12/28`).
+Kartlı ödemede kart numarası 16 rakam, son kullanma tarihi `MM/YY` olmalıdır (ör. `1234567812345678`, `12/28`). Süresi geçmiş kartlar reddedilir.
+
+## Menüler
+
+Ana menülerde az seçenek vardır; işlemler ilgili ekranın içindeki alt menüden yapılır. Her işlemden sonra liste güncel haliyle yeniden gösterilir. Geçersiz bir numara girilince hata yazılır ve aynı soru tekrar sorulur (`0` = geri). Alt menülerde yalnızca o an yapılabilecek işlemler görünür.
+
+**Giriş ekranı:** `1. Login`, `2. Register as customer`, `0. Exit`. Giriş yapan kullanıcının rolüne göre aşağıdaki menülerden biri açılır.
+
+**Customer**
+1. **List shops:** mağazalar ve ortalama puanları.
+2. **Browse a shop / add to cart:** mağaza seçilir, ürün numarası ve adet girilerek sepete eklenir. Sepette başka mağazanın ürünü varsa sepetin temizlenmesi sorulur.
+3. **View cart / place order:** sepet; alt menüde adet değiştirme, ürün çıkarma, sepeti temizleme ve **sipariş verme** (kapıda ödeme, kredi kartı, banka kartı).
+4. **My orders:** tüm siparişler (mağaza, durum, ürünler, puanlandı mı). Puanlanabilir sipariş varsa alt menüde **Rate an order** görünür.
+
+**ShopOwner**
+1. **Manage products:** ürün listesi; alt menüde **Add product**, ve ürün varsa **Remove product** (onay sorulur), **Update price**, **Add stock**.
+2. **View incoming orders:** siparişler (müşteri, adres, durum, tutar, ödeme, ürünler). Alt menüde ilerletilebilir sipariş varsa **Advance order status** (ör. `Order #2: Received -> Preparing`), iptal edilebilir sipariş varsa **Cancel order** (onay sorulur, stok geri eklenir).
+
+**Admin**
+1. **List shops:** mağazalar, sahipleri, ürün sayısı ve puanı.
+2. **Add shop:** mağaza ve sahibinin hesabı birlikte oluşturulur.
+3. **Delete shop:** mağaza ve sahibinin hesabı silinir, aktif (Received / Preparing) siparişleri iptal edilir.
+4. **List all users:** tüm kullanıcılar, rolleri ve role özel bilgileri.
 
 ## Katmanlar
 

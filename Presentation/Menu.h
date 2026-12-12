@@ -2,6 +2,7 @@
 #define PDKPROJECT_MENU_H
 
 #include <string>
+#include <vector>
 #include "Order.h"
 
 // SOYUTLAMA: Tüm menülerin ortak iskeleti. run() döngüsü burada bir kez yazılır;
@@ -14,6 +15,8 @@ protected:
     virtual void handleChoice(int choice) = 0;
 
     static void printOrder(const Order& order);  // sipariş ayrıntısını yazdırır
+    // "Rateable orders: #3, #5" gibi kısa numara listesi
+    static void printOrderIds(const std::string& label, const std::vector<const Order*>& orders);
 
 public:
     virtual ~Menu() = default;

@@ -47,7 +47,8 @@ public:
 
     void advanceStatus();          // Received -> Preparing -> Shipped -> Delivered
     void cancel();                 // yalnızca Received / Preparing iken
-    bool canBeCancelled() const;
+    bool canAdvance() const;       // Received / Preparing / Shipped
+    bool canBeCancelled() const;   // Received / Preparing
     bool isDelivered() const;
     void markAsRated();            // yalnızca teslim edilmiş ve daha önce puanlanmamışsa
 };
