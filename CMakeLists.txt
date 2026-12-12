@@ -38,11 +38,16 @@ target_include_directories(DataAccess PUBLIC DataAccess)
 target_link_libraries(DataAccess PUBLIC Entities)
 
 # --- Business katmanı ---
-#add_library(Business STATIC
-#        Business/AuthService.cpp
-#)
-#target_include_directories(Business PUBLIC Business)
-#target_link_libraries(Business PUBLIC DataAccess)
+add_library(Business STATIC
+        Business/AuthService.cpp
+        Business/CartService.cpp
+        Business/OrderService.cpp
+        Business/ShopService.cpp
+        Business/RatingService.cpp
+        Business/DataSeeder.cpp
+)
+target_include_directories(Business PUBLIC Business)
+target_link_libraries(Business PUBLIC DataAccess)
 
 # --- Presentation katmanı ---
 #add_library(Presentation STATIC
