@@ -37,11 +37,11 @@ void CustomerMenu::handleChoice(int choice) {
     }
 }
 
-void CustomerMenu::listShops() const {
+bool CustomerMenu::listShops() const {
     const vector<Shop>& shops = shopService.getAllShops();
     if (shops.empty()) {
         cout << "No shops yet.\n";
-        return;
+        return false;
     }
     for (const Shop& shop : shops) {
         cout << "[" << shop.getId() << "] " << shop.getName() << " - Rating: ";
@@ -50,17 +50,25 @@ void CustomerMenu::listShops() const {
         else
             cout << shop.getAverageRating() << " (" << shop.getRatingCount() << " ratings)\n";
     }
+    return true;
 }
 
 void CustomerMenu::browseShop() {
-    listShops();
-    int shopId = InputHelper::readInt("Shop id (0 = back): ", 0, 1000000);
-    if (shopId == 0)
+    if (!listShops())
         return;
 
-    const Shop* shop = shopService.getShop(shopId);
-    if (shop == nullptr)
-        throw runtime_error("Shop not found");
+    // Geçerli bir mağaza seçilene kadar tekrar sorulur
+    int shopId;
+    const Shop* shop;
+    while (true) {
+        shopId = InputHelper::readInt("Shop id (0 = back): ", 0, 1000000);
+        if (shopId == 0)
+            return;
+        shop = shopService.getShop(shopId);
+        if (shop != nullptr)
+            break;
+        cout << "Error: Shop not found\n";
+    }
 
     cout << "\n--- " << shop->getName() << " ---\n";
     for (const Product& product : shop->getProducts()) {
@@ -122,11 +130,15 @@ void CustomerMenu::manageCart() {
         // Hata burada yakalanır: kullanıcı ana menüye atılmaz, sepet ekranında kalır
         try {
             if (choice == 1) {
-                int productId = InputHelper::readInt("Product id: ", 1, 1000000);
+                int productId = askCartProductId();
+                if (productId == 0)
+                    continue;
                 int quantity = InputHelper::readInt("New quantity: ", 1, 1000);
                 cartService.updateQuantity(cart, productId, quantity);
             } else if (choice == 2) {
-                int productId = InputHelper::readInt("Product id: ", 1, 1000000);
+                int productId = askCartProductId();
+                if (productId == 0)
+                    continue;
                 cartService.removeFromCart(cart, productId);
             } else if (choice == 3) {
                 cart.clear();
@@ -136,6 +148,20 @@ void CustomerMenu::manageCart() {
             }
         } catch (const exception& e) {
             cout << "Error: " << e.what() << "\n";
+        }
+    }
+}
+
+int CustomerMenu::askCartProductId() {
+    while (true) {
+        int productId = InputHelper::readInt("Product id (0 = back): ", 0, 1000000);
+        if (productId == 0)
+            return 0;
+        try {
+            cartService.ensureInCart(cart, productId);
+            return productId;
+        } catch (const exception& e) {
+            cout << "Error: " << e.what() << "\n";   // hatalıysa aynı soru tekrar sorulur
         }
     }
 }
@@ -176,21 +202,43 @@ void CustomerMenu::listMyOrders() {
         cout << "You have no orders yet.\n";
         return;
     }
-    for (const Order* order : orders) {
-        const Shop* shop = shopService.getShop(order->getShopId());
-        cout << "\nShop: " << (shop != nullptr ? shop->getName() : "(deleted shop)");
-        if (order->isDelivered())
-            cout << (order->isRated() ? " | rated" : " | not rated yet");
-        cout << "\n";
-        printOrder(*order);
-    }
+    for (const Order* order : orders)
+        printCustomerOrder(*order);
+}
+
+void CustomerMenu::printCustomerOrder(const Order& order) const {
+    const Shop* shop = shopService.getShop(order.getShopId());
+    cout << "\nShop: " << (shop != nullptr ? shop->getName() : "(deleted shop)");
+    if (order.isDelivered())
+        cout << (order.isRated() ? " | rated" : " | not rated yet");
+    cout << "\n";
+    printOrder(order);
 }
 
 void CustomerMenu::rateOrder() {
-    listMyOrders();
-    int orderId = InputHelper::readInt("Order id to rate (0 = back): ", 0, 1000000);
-    if (orderId == 0)
+    // Yalnızca puanlanabilir siparişler listelenir
+    vector<const Order*> orders = ratingService.getRateableOrders(customerId);
+    if (orders.empty()) {
+        cout << "You have no delivered orders to rate.\n";
         return;
+    }
+    for (const Order* order : orders)
+        printCustomerOrder(*order);
+
+    // Sipariş numarası girildiği anda kontrol edilir; geçersizse tekrar sorulur
+    int orderId;
+    while (true) {
+        orderId = InputHelper::readInt("Order id to rate (0 = back): ", 0, 1000000);
+        if (orderId == 0)
+            return;
+        try {
+            ratingService.ensureCanRate(customerId, orderId);
+            break;
+        } catch (const exception& e) {
+            cout << "Error: " << e.what() << "\n";
+        }
+    }
+
     int score = InputHelper::readInt("Score (1-5): ", 1, 5);
     ratingService.rateOrder(customerId, orderId, score);
     cout << "Thank you for your rating!\n";

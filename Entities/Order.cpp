@@ -42,15 +42,34 @@ OrderStatus Order::getStatus() const { return status; }
 const Payment& Order::getPayment() const { return *payment; }
 bool Order::isRated() const { return rated; }
 
+void Order::checkCanAdvance() const {
+    if (status == OrderStatus::Delivered)
+        throw runtime_error("Order is already delivered");
+    if (status == OrderStatus::Cancelled)
+        throw runtime_error("Cancelled order cannot be updated");
+}
+
+void Order::checkCanCancel() const {
+    if (!canBeCancelled())
+        throw runtime_error("Only received or preparing orders can be cancelled");
+}
+
+void Order::checkCanRate() const {
+    if (!isDelivered())
+        throw runtime_error("Only delivered orders can be rated");
+    if (rated)
+        throw runtime_error("This order has already been rated");
+}
+
 void Order::advanceStatus() {
+    checkCanAdvance();
     switch (status) {
         case OrderStatus::Received:  status = OrderStatus::Preparing; break;
         case OrderStatus::Preparing: status = OrderStatus::Shipped;   break;
         case OrderStatus::Shipped:   status = OrderStatus::Delivered; break;
-        case OrderStatus::Delivered:
-            throw runtime_error("Order is already delivered");
+        case OrderStatus::Delivered:   // checkCanAdvance bu durumları zaten engelledi
         case OrderStatus::Cancelled:
-            throw runtime_error("Cancelled order cannot be updated");
+            break;
     }
 }
 
@@ -59,17 +78,13 @@ bool Order::canBeCancelled() const {
 }
 
 void Order::cancel() {
-    if (!canBeCancelled())
-        throw runtime_error("Only received or preparing orders can be cancelled");
+    checkCanCancel();
     status = OrderStatus::Cancelled;
 }
 
 bool Order::isDelivered() const { return status == OrderStatus::Delivered; }
 
 void Order::markAsRated() {
-    if (!isDelivered())
-        throw runtime_error("Only delivered orders can be rated");
-    if (rated)
-        throw runtime_error("This order has already been rated");
+    checkCanRate();
     rated = true;
 }

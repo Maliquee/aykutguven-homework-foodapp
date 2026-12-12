@@ -30,9 +30,13 @@ void CartService::addToCart(Cart& cart, int shopId, int productId, int quantity)
     cart.addItem(shopId, product, quantity);   // başka mağazadansa Cart hata fırlatır
 }
 
-void CartService::updateQuantity(Cart& cart, int productId, int newQuantity) {
+void CartService::ensureInCart(const Cart& cart, int productId) const {
     if (cart.getQuantityOf(productId) == 0)
         throw runtime_error("Product is not in cart");
+}
+
+void CartService::updateQuantity(Cart& cart, int productId, int newQuantity) {
+    ensureInCart(cart, productId);
 
     Product& product = getProductOrThrow(cart.getShopId(), productId);
     if (!product.isInStock(newQuantity))
@@ -42,7 +46,6 @@ void CartService::updateQuantity(Cart& cart, int productId, int newQuantity) {
 }
 
 void CartService::removeFromCart(Cart& cart, int productId) {
-    if (cart.getQuantityOf(productId) == 0)
-        throw runtime_error("Product is not in cart");
+    ensureInCart(cart, productId);
     cart.removeItem(productId);
 }

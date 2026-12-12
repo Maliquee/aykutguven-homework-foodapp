@@ -31,6 +31,14 @@ const Shop* ShopService::getShopOfOwner(int ownerId) {
     return nullptr;
 }
 
+void ShopService::ensureShopExists(int shopId) {
+    getShopOrThrow(shopId);
+}
+
+void ShopService::ensureProductExists(int shopId, int productId) {
+    getProductOrThrow(shopId, productId);
+}
+
 int ShopService::createShop(const string& shopName, const string& ownerName,
                             const string& ownerEmail, const string& ownerPassword) {
     if (shopName.empty())

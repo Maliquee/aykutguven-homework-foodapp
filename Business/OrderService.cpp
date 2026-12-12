@@ -69,6 +69,14 @@ Order& OrderService::getShopOrderOrThrow(int shopId, int orderId) {
     return *order;
 }
 
+void OrderService::ensureCanAdvance(int shopId, int orderId) {
+    getShopOrderOrThrow(shopId, orderId).checkCanAdvance();
+}
+
+void OrderService::ensureCanCancel(int shopId, int orderId) {
+    getShopOrderOrThrow(shopId, orderId).checkCanCancel();
+}
+
 void OrderService::advanceOrderStatus(int shopId, int orderId) {
     Order& order = getShopOrderOrThrow(shopId, orderId);
     order.advanceStatus();

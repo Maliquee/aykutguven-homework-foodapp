@@ -11,7 +11,7 @@ private:
     ShopService& shopService;
     AuthService& authService;
 
-    void listShops();
+    bool listShops();   // mağaza yoksa false
     void addShop();
     void deleteShop();
     void listUsers() const;

@@ -42,17 +42,34 @@ void ShopOwnerMenu::handleChoice(int choice) {
     }
 }
 
-void ShopOwnerMenu::listProducts() const {
+bool ShopOwnerMenu::listProducts() const {
     const Shop* shop = shopService.getShop(shopId);
     if (shop == nullptr)
         throw runtime_error("Shop not found");
     if (shop->getProducts().empty()) {
         cout << "No products yet.\n";
-        return;
+        return false;
     }
     for (const Product& product : shop->getProducts()) {
         cout << "[" << product.getId() << "] " << product.getName() << " - " << product.getPrice()
              << " TL (stock: " << product.getStock() << ")\n";
+    }
+    return true;
+}
+
+int ShopOwnerMenu::askProductId(const string& prompt) {
+    if (!listProducts())
+        return 0;
+    while (true) {
+        int productId = InputHelper::readInt(prompt, 0, 1000000);
+        if (productId == 0)
+            return 0;
+        try {
+            shopService.ensureProductExists(shopId, productId);
+            return productId;
+        } catch (const exception& e) {
+            cout << "Error: " << e.what() << "\n";   // hatalıysa aynı soru tekrar sorulur
+        }
     }
 }
 
@@ -65,8 +82,7 @@ void ShopOwnerMenu::addProduct() {
 }
 
 void ShopOwnerMenu::removeProduct() {
-    listProducts();
-    int productId = InputHelper::readInt("Product id to remove (0 = back): ", 0, 1000000);
+    int productId = askProductId("Product id to remove (0 = back): ");
     if (productId == 0)
         return;
     shopService.removeProduct(shopId, productId);
@@ -74,8 +90,7 @@ void ShopOwnerMenu::removeProduct() {
 }
 
 void ShopOwnerMenu::updatePrice() {
-    listProducts();
-    int productId = InputHelper::readInt("Product id (0 = back): ", 0, 1000000);
+    int productId = askProductId("Product id (0 = back): ");
     if (productId == 0)
         return;
     double price = InputHelper::readDouble("New price (TL): ", 0.01);
@@ -84,8 +99,7 @@ void ShopOwnerMenu::updatePrice() {
 }
 
 void ShopOwnerMenu::addStock() {
-    listProducts();
-    int productId = InputHelper::readInt("Product id (0 = back): ", 0, 1000000);
+    int productId = askProductId("Product id (0 = back): ");
     if (productId == 0)
         return;
     int amount = InputHelper::readInt("Amount to add: ", 1, 100000);
@@ -93,11 +107,11 @@ void ShopOwnerMenu::addStock() {
     cout << "Stock updated.\n";
 }
 
-void ShopOwnerMenu::listOrders() {
+bool ShopOwnerMenu::listOrders() {
     vector<const Order*> orders = orderService.getShopOrders(shopId);
     if (orders.empty()) {
         cout << "No orders yet.\n";
-        return;
+        return false;
     }
     for (const Order* order : orders) {
         const User* customer = authService.getUserById(order->getCustomerId());
@@ -107,11 +121,31 @@ void ShopOwnerMenu::listOrders() {
         cout << "\n";
         printOrder(*order);
     }
+    return true;
+}
+
+// forCancel: true ise iptal edilebilirlik, false ise ilerletilebilirlik kontrol edilir
+int ShopOwnerMenu::askOrderId(const string& prompt, bool forCancel) {
+    if (!listOrders())
+        return 0;
+    while (true) {
+        int orderId = InputHelper::readInt(prompt, 0, 1000000);
+        if (orderId == 0)
+            return 0;
+        try {
+            if (forCancel)
+                orderService.ensureCanCancel(shopId, orderId);
+            else
+                orderService.ensureCanAdvance(shopId, orderId);
+            return orderId;
+        } catch (const exception& e) {
+            cout << "Error: " << e.what() << "\n";
+        }
+    }
 }
 
 void ShopOwnerMenu::advanceOrder() {
-    listOrders();
-    int orderId = InputHelper::readInt("Order id (0 = back): ", 0, 1000000);
+    int orderId = askOrderId("Order id (0 = back): ", false);
     if (orderId == 0)
         return;
     orderService.advanceOrderStatus(shopId, orderId);
@@ -119,8 +153,7 @@ void ShopOwnerMenu::advanceOrder() {
 }
 
 void ShopOwnerMenu::cancelOrder() {
-    listOrders();
-    int orderId = InputHelper::readInt("Order id to cancel (0 = back): ", 0, 1000000);
+    int orderId = askOrderId("Order id to cancel (0 = back): ", true);
     if (orderId == 0)
         return;
     if (!InputHelper::readYesNo("Are you sure you want to cancel this order?"))

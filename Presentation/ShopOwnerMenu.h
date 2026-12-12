@@ -14,12 +14,16 @@ private:
     OrderService& orderService;
     AuthService& authService;   // siparişi veren müşterinin adını göstermek için
 
-    void listProducts() const;
+    bool listProducts() const;   // ürün yoksa false
+    bool listOrders();           // sipariş yoksa false
+    // Listeleyip geçerli bir ID girilene kadar sorar; 0 = geri
+    int askProductId(const std::string& prompt);
+    int askOrderId(const std::string& prompt, bool forCancel);
+
     void addProduct();
     void removeProduct();
     void updatePrice();
     void addStock();
-    void listOrders();
     void advanceOrder();
     void cancelOrder();
 

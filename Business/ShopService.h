@@ -24,6 +24,10 @@ public:
     const Shop* getShop(int shopId);
     const Shop* getShopOfOwner(int ownerId);
 
+    // Menü ID sorarken kullanır: bulunamazsa hata fırlatır
+    void ensureShopExists(int shopId);
+    void ensureProductExists(int shopId, int productId);
+
     // Admin: mağaza + sahibinin hesabı birlikte oluşturulur / silinir
     int createShop(const std::string& shopName, const std::string& ownerName,
                    const std::string& ownerEmail, const std::string& ownerPassword);

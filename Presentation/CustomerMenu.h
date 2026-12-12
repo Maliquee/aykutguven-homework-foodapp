@@ -20,12 +20,14 @@ private:
     OrderService& orderService;
     RatingService& ratingService;
 
-    void listShops() const;
+    bool listShops() const;   // mağaza yoksa false
     void browseShop();
     void manageCart();
+    int askCartProductId();   // sepetteki bir ürünün ID'si girilene kadar sorar, 0 = geri
     void printCart() const;
     void placeOrder();
     std::unique_ptr<Payment> choosePayment(double amount);
+    void printCustomerOrder(const Order& order) const;
     void listMyOrders();
     void rateOrder();
 

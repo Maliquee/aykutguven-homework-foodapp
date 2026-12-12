@@ -25,6 +25,10 @@ public:
     std::vector<const Order*> getCustomerOrders(int customerId) const;
     std::vector<const Order*> getShopOrders(int shopId) const;
 
+    // Menü sipariş numarasını sorarken kullanır: geçersizse hata fırlatır
+    void ensureCanAdvance(int shopId, int orderId);
+    void ensureCanCancel(int shopId, int orderId);
+
     void advanceOrderStatus(int shopId, int orderId);
     void cancelOrder(int shopId, int orderId);
     void cancelActiveOrders(int shopId);   // mağaza silinirken: Received / Preparing siparişler

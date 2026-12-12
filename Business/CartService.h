@@ -14,6 +14,7 @@ private:
 public:
     explicit CartService(ShopRepository& shopRepository);
 
+    void ensureInCart(const Cart& cart, int productId) const;   // sepette yoksa hata fırlatır
     void addToCart(Cart& cart, int shopId, int productId, int quantity);
     void updateQuantity(Cart& cart, int productId, int newQuantity);
     void removeFromCart(Cart& cart, int productId);

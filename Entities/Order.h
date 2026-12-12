@@ -39,6 +39,12 @@ public:
     const Payment& getPayment() const;
     bool isRated() const;
 
+    // Kontroller: işlem yapılamıyorsa uygun mesajla hata fırlatır.
+    // Menüler işlemden ÖNCE sorabilsin diye ayrı fonksiyonlar; işlemler de bunları kullanır.
+    void checkCanAdvance() const;
+    void checkCanCancel() const;
+    void checkCanRate() const;
+
     void advanceStatus();          // Received -> Preparing -> Shipped -> Delivered
     void cancel();                 // yalnızca Received / Preparing iken
     bool canBeCancelled() const;

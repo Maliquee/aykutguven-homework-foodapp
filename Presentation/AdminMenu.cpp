@@ -1,4 +1,5 @@
 #include "AdminMenu.h"
+#include <exception>
 #include <iostream>
 #include "InputHelper.h"
 using namespace std;
@@ -28,11 +29,11 @@ void AdminMenu::handleChoice(int choice) {
     }
 }
 
-void AdminMenu::listShops() {
+bool AdminMenu::listShops() {
     const vector<Shop>& shops = shopService.getAllShops();
     if (shops.empty()) {
         cout << "No shops yet.\n";
-        return;
+        return false;
     }
     for (const Shop& shop : shops) {
         const User* owner = authService.getUserById(shop.getOwnerId());
@@ -41,6 +42,7 @@ void AdminMenu::listShops() {
              << " | Products: " << shop.getProducts().size()
              << " | Rating: " << shop.getAverageRating() << "\n";
     }
+    return true;
 }
 
 void AdminMenu::addShop() {
@@ -54,10 +56,22 @@ void AdminMenu::addShop() {
 }
 
 void AdminMenu::deleteShop() {
-    listShops();
-    int shopId = InputHelper::readInt("Shop id to delete (0 = back): ", 0, 1000000);
-    if (shopId == 0)
+    if (!listShops())
         return;
+
+    // Geçerli bir mağaza girilene kadar tekrar sorulur
+    int shopId;
+    while (true) {
+        shopId = InputHelper::readInt("Shop id to delete (0 = back): ", 0, 1000000);
+        if (shopId == 0)
+            return;
+        try {
+            shopService.ensureShopExists(shopId);
+            break;
+        } catch (const exception& e) {
+            cout << "Error: " << e.what() << "\n";
+        }
+    }
     if (!InputHelper::readYesNo("The shop and its owner account will be deleted. Continue?"))
         return;
     shopService.deleteShop(shopId);
