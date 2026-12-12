@@ -1,5 +1,6 @@
 #include "CardPayment.h"
 #include <cctype>
+#include <ctime>
 using namespace std;
 
 CardPayment::CardPayment(double amount, const string& cardNumber, const string& expiry)
@@ -21,7 +22,18 @@ bool CardPayment::isCardValid() const {
         return false;
 
     int month = (expiry[0] - '0') * 10 + (expiry[1] - '0');
-    return month >= 1 && month <= 12;
+    if (month < 1 || month > 12)
+        return false;
+
+    // Kart, son kullanma ayının sonuna kadar geçerlidir ("12/26" -> Aralık 2026 sonuna kadar)
+    int year = 2000 + (expiry[3] - '0') * 10 + (expiry[4] - '0');
+    time_t now = time(nullptr);
+    tm* today = localtime(&now);
+    int currentYear = today->tm_year + 1900;   // tm_year 1900'den itibaren sayar
+    int currentMonth = today->tm_mon + 1;      // tm_mon 0-11 arası
+    if (year < currentYear || (year == currentYear && month < currentMonth))
+        return false;
+    return true;
 }
 
 // Güvenlik için yalnızca son 4 hane gösterilir ve dosyaya kaydedilir
