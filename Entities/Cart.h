@@ -21,7 +21,7 @@ class Cart {
 
     int getShopId() const;
     const std::vector<CartItem>& getItems() const;
-    int getQuantity(int productId) const;
+    int getQuantityOf(int productId) const;
     double getTotal() const;
     bool isEmpty() const;
 
