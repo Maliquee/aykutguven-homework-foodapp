@@ -36,10 +36,9 @@ Ana menülerde az seçenek vardır; işlemler ilgili ekranın içindeki alt men�
 **Giriş ekranı:** `1. Login`, `2. Register as customer`, `0. Exit`. Giriş yapan kullanıcının rolüne göre aşağıdaki menülerden biri açılır.
 
 **Customer**
-1. **List shops:** mağazalar ve ortalama puanları.
-2. **Browse a shop / add to cart:** mağaza seçilir, ürün numarası ve adet girilerek sepete eklenir. Sepette başka mağazanın ürünü varsa sepetin temizlenmesi sorulur.
-3. **View cart / place order:** sepet; alt menüde adet değiştirme, ürün çıkarma, sepeti temizleme ve **sipariş verme** (kapıda ödeme, kredi kartı, banka kartı).
-4. **My orders:** tüm siparişler (mağaza, durum, ürünler, puanlandı mı). Puanlanabilir sipariş varsa alt menüde **Rate an order** görünür.
+1. **Browse shops / add to cart:** mağazalar ortalama puanlarıyla listelenir; mağaza seçilir, ürün numarası ve adet girilerek sepete eklenir. Ürün ekranında `0` mağaza listesine döner. Sepette başka mağazanın ürünü varsa sepetin temizlenmesi sorulur.
+2. **View cart / place order:** sepet; alt menüde adet değiştirme, ürün çıkarma, sepeti temizleme ve **sipariş verme** (kapıda ödeme, kredi kartı, banka kartı).
+3. **My orders:** tüm siparişler (mağaza, durum, ürünler, puanlandı mı). Puanlanabilir sipariş varsa alt menüde **Rate an order** görünür.
 
 **ShopOwner**
 1. **Manage products:** ürün listesi; alt menüde **Add product**, ve ürün varsa **Remove product** (onay sorulur), **Update price**, **Add stock**.

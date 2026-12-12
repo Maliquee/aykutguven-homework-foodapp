@@ -16,21 +16,19 @@ CustomerMenu::CustomerMenu(int customerId, const string& customerName, ShopServi
 string CustomerMenu::getTitle() const { return "Customer Menu - " + customerName; }
 
 void CustomerMenu::printOptions() const {
-    cout << "1. List shops\n"
-         << "2. Browse a shop / add to cart\n"
-         << "3. View cart / place order\n"
-         << "4. My orders\n"
+    cout << "1. Browse shops / add to cart\n"
+         << "2. View cart / place order\n"
+         << "3. My orders\n"
          << "0. Logout\n";
 }
 
-int CustomerMenu::getOptionCount() const { return 4; }
+int CustomerMenu::getOptionCount() const { return 3; }
 
 void CustomerMenu::handleChoice(int choice) {
     switch (choice) {
-        case 1: listShops();    break;
-        case 2: browseShop();   break;
-        case 3: manageCart();   break;
-        case 4: showMyOrders(); break;
+        case 1: browseShop();   break;
+        case 2: manageCart();   break;
+        case 3: showMyOrders(); break;
         default: break;
     }
 }
@@ -52,50 +50,55 @@ bool CustomerMenu::listShops() const {
 }
 
 void CustomerMenu::browseShop() {
-    if (!listShops())
-        return;
-
-    // Geçerli bir mağaza seçilene kadar tekrar sorulur
-    int shopId;
-    const Shop* shop;
+    // Mağaza listesi -> mağaza seçimi -> ürün ekleme. Ürün ekranında 0 girilince
+    // mağaza listesine, mağaza listesinde 0 girilince ana menüye dönülür.
     while (true) {
-        shopId = InputHelper::readInt("Shop id (0 = back): ", 0, 1000000);
-        if (shopId == 0)
+        cout << "\n--- Shops ---\n";
+        if (!listShops())
             return;
-        shop = shopService.getShop(shopId);
-        if (shop != nullptr)
-            break;
-        cout << "Error: Shop not found\n";
-    }
 
-    cout << "\n--- " << shop->getName() << " ---\n";
-    for (const Product& product : shop->getProducts()) {
-        cout << "[" << product.getId() << "] " << product.getName() << " - " << product.getPrice()
-             << " TL (stock: " << product.getStock() << ")\n";
-    }
+        // Geçerli bir mağaza seçilene kadar tekrar sorulur
+        int shopId;
+        const Shop* shop;
+        while (true) {
+            shopId = InputHelper::readInt("Shop id (0 = back): ", 0, 1000000);
+            if (shopId == 0)
+                return;
+            shop = shopService.getShop(shopId);
+            if (shop != nullptr)
+                break;
+            cout << "Error: Shop not found\n";
+        }
 
-    while (true) {
-        int productId = InputHelper::readInt("Product id to add (0 = back): ", 0, 1000000);
-        if (productId == 0)
-            return;
-        int quantity = InputHelper::readInt("Quantity: ", 1, 1000);
+        cout << "\n--- " << shop->getName() << " ---\n";
+        for (const Product& product : shop->getProducts()) {
+            cout << "[" << product.getId() << "] " << product.getName() << " - " << product.getPrice()
+                 << " TL (stock: " << product.getStock() << ")\n";
+        }
 
-        try {
-            // Tasarım kararı: sepet tek mağazaya bağlı
-            if (!cart.isEmpty() && cart.getShopId() != shopId) {
-                // Ürün önce yeni, boş bir sepete eklenir: ürün / stok kontrolü geçmezse
-                // hata fırlar ve mevcut sepet hiç değişmemiş olur
-                Cart newCart;
-                cartService.addToCart(newCart, shopId, productId, quantity);
-                if (!InputHelper::readYesNo("Your cart has items from another shop. Clear the cart?"))
-                    continue;
-                cart = newCart;
-            } else {
-                cartService.addToCart(cart, shopId, productId, quantity);
+        while (true) {
+            int productId = InputHelper::readInt("Product id to add (0 = back): ", 0, 1000000);
+            if (productId == 0)
+                break;   // mağaza listesine dön
+            int quantity = InputHelper::readInt("Quantity: ", 1, 1000);
+
+            try {
+                // Tasarım kararı: sepet tek mağazaya bağlı
+                if (!cart.isEmpty() && cart.getShopId() != shopId) {
+                    // Ürün önce yeni, boş bir sepete eklenir: ürün / stok kontrolü geçmezse
+                    // hata fırlar ve mevcut sepet hiç değişmemiş olur
+                    Cart newCart;
+                    cartService.addToCart(newCart, shopId, productId, quantity);
+                    if (!InputHelper::readYesNo("Your cart has items from another shop. Clear the cart?"))
+                        continue;
+                    cart = newCart;
+                } else {
+                    cartService.addToCart(cart, shopId, productId, quantity);
+                }
+                cout << "Added to cart. Cart total: " << cart.getTotal() << " TL\n";
+            } catch (const exception& e) {
+                cout << "Error: " << e.what() << "\n";
             }
-            cout << "Added to cart. Cart total: " << cart.getTotal() << " TL\n";
-        } catch (const exception& e) {
-            cout << "Error: " << e.what() << "\n";
         }
     }
 }
