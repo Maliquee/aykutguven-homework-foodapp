@@ -27,6 +27,7 @@ public:
 
     void advanceOrderStatus(int shopId, int orderId);
     void cancelOrder(int shopId, int orderId);
+    void cancelActiveOrders(int shopId);   // mağaza silinirken: Received / Preparing siparişler
 };
 
 #endif //PDKPROJECT_ORDERSERVICE_H

@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "AuthService.h"
+#include "OrderService.h"
 #include "ShopRepository.h"
 
 // Mağaza ve ürün yönetimi (Admin ve ShopOwner işlemleri)
@@ -11,12 +12,13 @@ class ShopService {
 private:
     ShopRepository& shopRepository;
     AuthService& authService;      // mağaza sahibi hesabı oluşturmak / silmek için
+    OrderService& orderService;    // mağaza silinirken aktif siparişleri iptal etmek için
 
     Shop& getShopOrThrow(int shopId);
     Product& getProductOrThrow(int shopId, int productId);
 
 public:
-    ShopService(ShopRepository& shopRepository, AuthService& authService);
+    ShopService(ShopRepository& shopRepository, AuthService& authService, OrderService& orderService);
 
     const std::vector<Shop>& getAllShops() const;
     const Shop* getShop(int shopId);

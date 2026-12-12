@@ -2,8 +2,8 @@
 #include <stdexcept>
 using namespace std;
 
-ShopService::ShopService(ShopRepository& shopRepository, AuthService& authService)
-    : shopRepository(shopRepository), authService(authService) {}
+ShopService::ShopService(ShopRepository& shopRepository, AuthService& authService, OrderService& orderService)
+    : shopRepository(shopRepository), authService(authService), orderService(orderService) {}
 
 Shop& ShopService::getShopOrThrow(int shopId) {
     Shop* shop = shopRepository.findById(shopId);
@@ -46,6 +46,8 @@ int ShopService::createShop(const string& shopName, const string& ownerName,
 
 void ShopService::deleteShop(int shopId) {
     int ownerId = getShopOrThrow(shopId).getOwnerId();
+    // Hazırlanmaya başlamamış / hazırlanan siparişler artık teslim edilemez
+    orderService.cancelActiveOrders(shopId);
     shopRepository.remove(shopId);
     shopRepository.saveToFile();
     // Mağazası olmayan sahip hesabı da silinir (eski siparişler kayıtlı kalır)

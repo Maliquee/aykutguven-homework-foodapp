@@ -25,6 +25,7 @@ public:
     Order* findById(int id) override;
     bool remove(int id) override;
     const std::vector<Order>& getAll() const;
+    std::vector<Order>& getAll();   // siparişleri değiştirmek gereken servisler için
 
     void loadFromFile() override;
     void saveToFile() const override;

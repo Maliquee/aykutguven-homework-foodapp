@@ -2,8 +2,9 @@
 #include <stdexcept>
 using namespace std;
 
-Shop::Shop(int id, const string& name, int ownerId, int totalRating, int ratingCount)
-    : id(id), name(name), ownerId(ownerId), totalRating(totalRating), ratingCount(ratingCount) {}
+Shop::Shop(int id, const string& name, int ownerId, int totalRating, int ratingCount, int nextProductId)
+    : id(id), name(name), ownerId(ownerId), totalRating(totalRating), ratingCount(ratingCount),
+      nextProductId(nextProductId) {}
 
 int Shop::getId() const { return id; }
 string Shop::getName() const { return name; }
@@ -24,6 +25,8 @@ void Shop::addProduct(const Product& product) {
     if (findProduct(product.getId()) != nullptr)
         throw invalid_argument("A product with this id already exists");
     products.push_back(product);
+    if (product.getId() >= nextProductId)
+        nextProductId = product.getId() + 1;
 }
 
 void Shop::removeProduct(int productId) {
@@ -36,14 +39,8 @@ void Shop::removeProduct(int productId) {
     throw runtime_error("Product not found");
 }
 
-int Shop::getNextProductId() const {
-    int maxId = 0;
-    for (const Product& product : products) {
-        if (product.getId() > maxId)
-            maxId = product.getId();
-    }
-    return maxId + 1;
-}
+// Sayaç hiç geri gitmez: ürün silinse bile ID'si başka ürüne verilmez
+int Shop::getNextProductId() const { return nextProductId; }
 
 double Shop::getAverageRating() const {
     if (ratingCount == 0)

@@ -27,9 +27,9 @@ int main() {
 
         // 2) Business: servisler repository'lere bağlanır
         AuthService authService(userRepository);
-        ShopService shopService(shopRepository, authService);
-        CartService cartService(shopRepository);
         OrderService orderService(orderRepository, shopRepository);
+        ShopService shopService(shopRepository, authService, orderService);
+        CartService cartService(shopRepository);
         RatingService ratingService(orderRepository, shopRepository);
 
         // İlk çalıştırmada örnek veri

@@ -7,12 +7,14 @@
 #include "Shop.h"
 
 // Dosya biçimi:
-//   S|id|ad|ownerId|toplamPuan|puanSayısı   (mağaza)
+//   N|sıradakiMağazaId                      (ilk satır)
+//   S|id|ad|ownerId|toplamPuan|puanSayısı|sıradakiÜrünId   (mağaza)
 //   P|id|ad|fiyat|stok                     (mağazanın ürünleri, mağaza satırının altında)
 class ShopRepository : public IRepository<Shop> {
 private:
     std::vector<Shop> shops;
     std::string fileName;
+    int nextId;   // silinen mağazaların ID'si tekrar kullanılmasın diye dosyada saklanır
 
 public:
     explicit ShopRepository(const std::string& fileName);

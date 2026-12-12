@@ -4,10 +4,12 @@
 #include "FileHelper.h"
 using namespace std;
 
-ShopRepository::ShopRepository(const string& fileName) : fileName(fileName) {}
+ShopRepository::ShopRepository(const string& fileName) : fileName(fileName), nextId(1) {}
 
 void ShopRepository::add(const Shop& shop) {
     shops.push_back(shop);
+    if (shop.getId() >= nextId)
+        nextId = shop.getId() + 1;
 }
 
 Shop* ShopRepository::findById(int id) {
@@ -30,17 +32,11 @@ bool ShopRepository::remove(int id) {
 
 const vector<Shop>& ShopRepository::getAll() const { return shops; }
 
-int ShopRepository::getNextId() const {
-    int maxId = 0;
-    for (const Shop& shop : shops) {
-        if (shop.getId() > maxId)
-            maxId = shop.getId();
-    }
-    return maxId + 1;
-}
+int ShopRepository::getNextId() const { return nextId; }
 
 void ShopRepository::loadFromFile() {
     shops.clear();
+    nextId = 1;
     ifstream file(fileName);
     if (!file.is_open())
         return;
@@ -51,8 +47,14 @@ void ShopRepository::loadFromFile() {
         if (parts.empty())
             continue;
 
-        if (parts[0] == "S" && parts.size() >= 6) {
-            shops.push_back(Shop(stoi(parts[1]), parts[2], stoi(parts[3]), stoi(parts[4]), stoi(parts[5])));
+        if (parts[0] == "N" && parts.size() >= 2) {
+            int savedNextId = stoi(parts[1]);
+            if (savedNextId > nextId)
+                nextId = savedNextId;
+        } else if (parts[0] == "S" && parts.size() >= 6) {
+            // Eski dosyalarda sıradaki ürün ID'si yoksa 1 alınır; ürünler eklenince düzelir
+            int nextProductId = parts.size() >= 7 ? stoi(parts[6]) : 1;
+            add(Shop(stoi(parts[1]), parts[2], stoi(parts[3]), stoi(parts[4]), stoi(parts[5]), nextProductId));
         } else if (parts[0] == "P" && parts.size() >= 5 && !shops.empty()) {
             // Ürün, kendinden önceki mağazaya aittir
             shops.back().addProduct(Product(stoi(parts[1]), parts[2], stod(parts[3]), stoi(parts[4])));
@@ -66,9 +68,11 @@ void ShopRepository::saveToFile() const {
         throw runtime_error("Could not open " + fileName);
     file.precision(10);   // fiyatlar yuvarlanmadan kaydedilsin
 
+    file << "N|" << nextId << "\n";
     for (const Shop& shop : shops) {
         file << "S|" << shop.getId() << "|" << shop.getName() << "|" << shop.getOwnerId() << "|"
-             << shop.getTotalRating() << "|" << shop.getRatingCount() << "\n";
+             << shop.getTotalRating() << "|" << shop.getRatingCount() << "|"
+             << shop.getNextProductId() << "\n";
         for (const Product& product : shop.getProducts()) {
             file << "P|" << product.getId() << "|" << product.getName() << "|"
                  << product.getPrice() << "|" << product.getStock() << "\n";

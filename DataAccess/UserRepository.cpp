@@ -8,9 +8,11 @@
 #include "ShopOwner.h"
 using namespace std;
 
-UserRepository::UserRepository(const string& fileName) : fileName(fileName) {}
+UserRepository::UserRepository(const string& fileName) : fileName(fileName), nextId(1) {}
 
 void UserRepository::add(unique_ptr<User> user) {
+    if (user->getId() >= nextId)
+        nextId = user->getId() + 1;
     users.push_back(std::move(user));   // unique_ptr kopyalanamaz, taşınır
 }
 
@@ -42,17 +44,11 @@ bool UserRepository::remove(int id) {
 
 const vector<unique_ptr<User>>& UserRepository::getAll() const { return users; }
 
-int UserRepository::getNextId() const {
-    int maxId = 0;
-    for (const unique_ptr<User>& user : users) {
-        if (user->getId() > maxId)
-            maxId = user->getId();
-    }
-    return maxId + 1;
-}
+int UserRepository::getNextId() const { return nextId; }
 
 void UserRepository::loadFromFile() {
     users.clear();
+    nextId = 1;
     ifstream file(fileName);
     if (!file.is_open())
         return;   // ilk çalıştırmada dosya yok, sorun değil
@@ -60,6 +56,12 @@ void UserRepository::loadFromFile() {
     string line;
     while (getline(file, line)) {
         vector<string> parts = FileHelper::split(line, '|');
+        if (parts.size() >= 2 && parts[0] == "N") {
+            int savedNextId = stoi(parts[1]);
+            if (savedNextId > nextId)
+                nextId = savedNextId;
+            continue;
+        }
         if (parts.size() < 5)
             continue;   // boş / bozuk satırı atla
 
@@ -80,6 +82,7 @@ void UserRepository::saveToFile() const {
     if (!file.is_open())
         throw runtime_error("Could not open " + fileName);
 
+    file << "N|" << nextId << "\n";
     // Her kullanıcı kendi satırını üretir (sanal fonksiyon)
     for (const unique_ptr<User>& user : users)
         file << user->toFileString() << "\n";

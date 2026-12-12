@@ -13,9 +13,11 @@ private:
     std::vector<Product> products;
     int totalRating;                 // verilen puanların toplamı
     int ratingCount;
+    int nextProductId;               // silinen ürünlerin ID'si tekrar kullanılmasın diye saklanır
 
 public:
-    Shop(int id, const std::string& name, int ownerId, int totalRating = 0, int ratingCount = 0);
+    Shop(int id, const std::string& name, int ownerId, int totalRating = 0, int ratingCount = 0,
+         int nextProductId = 1);
 
     int getId() const;
     std::string getName() const;

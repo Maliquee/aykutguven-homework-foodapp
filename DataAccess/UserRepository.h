@@ -9,11 +9,12 @@
 
 // Kullanıcılar User* (unique_ptr) olarak tutulur: listede Customer, ShopOwner ve Admin
 // bir arada bulunur (ÇOK BİÇİMLİLİK).
-// Dosya biçimi: Rol|id|ad|email|şifre|ek alan
+// Dosya biçimi: ilk satır N|sıradakiId, sonra her kullanıcı için Rol|id|ad|email|şifre|ek alan
 class UserRepository : public IRepository<User> {
 private:
     std::vector<std::unique_ptr<User>> users;
     std::string fileName;
+    int nextId;   // silinen kullanıcıların ID'si tekrar kullanılmasın diye dosyada saklanır
 
 public:
     explicit UserRepository(const std::string& fileName);

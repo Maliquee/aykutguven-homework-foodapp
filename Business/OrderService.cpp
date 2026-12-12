@@ -91,3 +91,12 @@ void OrderService::cancelOrder(int shopId, int orderId) {
     }
     orderRepository.saveToFile();
 }
+
+void OrderService::cancelActiveOrders(int shopId) {
+    // Mağaza silineceği için stok geri eklenmez; yalnızca siparişler iptal edilir
+    for (Order& order : orderRepository.getAll()) {
+        if (order.getShopId() == shopId && order.canBeCancelled())
+            order.cancel();
+    }
+    orderRepository.saveToFile();
+}

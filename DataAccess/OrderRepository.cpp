@@ -34,6 +34,7 @@ bool OrderRepository::remove(int id) {
 }
 
 const vector<Order>& OrderRepository::getAll() const { return orders; }
+vector<Order>& OrderRepository::getAll() { return orders; }
 
 // parts[7] ödeme türü; kartlı ödemelerde arkasından son 4 hane, son kullanma, (taksit)
 unique_ptr<Payment> OrderRepository::createPayment(const vector<string>& parts, double amount) {
