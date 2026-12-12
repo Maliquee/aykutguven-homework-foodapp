@@ -28,8 +28,8 @@ private:
     void placeOrder();
     std::unique_ptr<Payment> choosePayment(double amount);
     void printCustomerOrder(const Order& order) const;
-    void listMyOrders();
-    void rateOrder();
+    void showMyOrders();   // siparişler + alt menü (puan verme)
+    void rateOrder(const std::vector<const Order*>& rateableOrders);
 
 protected:
     std::string getTitle() const override;

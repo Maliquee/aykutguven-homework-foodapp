@@ -20,19 +20,17 @@ void CustomerMenu::printOptions() const {
          << "2. Browse a shop / add to cart\n"
          << "3. View cart / place order\n"
          << "4. My orders\n"
-         << "5. Rate a delivered order\n"
          << "0. Logout\n";
 }
 
-int CustomerMenu::getOptionCount() const { return 5; }
+int CustomerMenu::getOptionCount() const { return 4; }
 
 void CustomerMenu::handleChoice(int choice) {
     switch (choice) {
         case 1: listShops();    break;
         case 2: browseShop();   break;
         case 3: manageCart();   break;
-        case 4: listMyOrders(); break;
-        case 5: rateOrder();    break;
+        case 4: showMyOrders(); break;
         default: break;
     }
 }
@@ -196,14 +194,36 @@ void CustomerMenu::placeOrder() {
     cout << "Order #" << orderId << " has been placed. Thank you!\n";
 }
 
-void CustomerMenu::listMyOrders() {
-    vector<const Order*> orders = orderService.getCustomerOrders(customerId);
-    if (orders.empty()) {
-        cout << "You have no orders yet.\n";
-        return;
+void CustomerMenu::showMyOrders() {
+    // Her turda liste yeniden alınır: puan verildikten sonra güncel hali görünür
+    while (true) {
+        vector<const Order*> orders = orderService.getCustomerOrders(customerId);
+        if (orders.empty()) {
+            cout << "You have no orders yet.\n";
+            return;
+        }
+        for (const Order* order : orders)
+            printCustomerOrder(*order);
+
+        // "Rate an order" yalnızca puanlanabilir sipariş varsa gösterilir
+        vector<const Order*> rateableOrders = ratingService.getRateableOrders(customerId);
+        bool canRate = !rateableOrders.empty();
+        cout << "\n";
+        if (canRate)
+            cout << "1. Rate an order\n";
+        cout << "0. Back\n";
+
+        int choice = InputHelper::readInt("Choice: ", 0, canRate ? 1 : 0);
+        if (choice == 0)
+            return;
+
+        // Hata olursa ana menüye atılmaz, sipariş ekranında kalınır
+        try {
+            rateOrder(rateableOrders);
+        } catch (const exception& e) {
+            cout << "Error: " << e.what() << "\n";
+        }
     }
-    for (const Order* order : orders)
-        printCustomerOrder(*order);
 }
 
 void CustomerMenu::printCustomerOrder(const Order& order) const {
@@ -215,15 +235,15 @@ void CustomerMenu::printCustomerOrder(const Order& order) const {
     printOrder(order);
 }
 
-void CustomerMenu::rateOrder() {
-    // Yalnızca puanlanabilir siparişler listelenir
-    vector<const Order*> orders = ratingService.getRateableOrders(customerId);
-    if (orders.empty()) {
-        cout << "You have no delivered orders to rate.\n";
-        return;
+void CustomerMenu::rateOrder(const vector<const Order*>& rateableOrders) {
+    // Siparişler zaten listelendi; burada yalnızca puanlanabilir numaralar gösterilir
+    cout << "Rateable orders: ";
+    for (size_t i = 0; i < rateableOrders.size(); i++) {
+        if (i > 0)
+            cout << ", ";
+        cout << "#" << rateableOrders[i]->getId();
     }
-    for (const Order* order : orders)
-        printCustomerOrder(*order);
+    cout << "\n";
 
     // Sipariş numarası girildiği anda kontrol edilir; geçersizse tekrar sorulur
     int orderId;

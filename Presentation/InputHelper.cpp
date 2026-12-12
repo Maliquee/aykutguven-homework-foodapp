@@ -26,7 +26,10 @@ int InputHelper::readInt(const string& prompt, int min, int max) {
         }
         cin.ignore(numeric_limits<streamsize>::max(), '\n');
         if (value < min || value > max) {
-            cout << "Please enter a number between " << min << " and " << max << ".\n";
+            if (min == max)
+                cout << "Please enter " << min << ".\n";   // tek seçenek varsa (ör. yalnızca "0. Back")
+            else
+                cout << "Please enter a number between " << min << " and " << max << ".\n";
             continue;
         }
         return value;
