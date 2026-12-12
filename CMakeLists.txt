@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 4.3)
 project(PdkProject)
 
 set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_compile_options(-Wall -Wextra)
 
 # --- Entities katmanı ---
 add_library(Entities STATIC
@@ -10,6 +12,18 @@ add_library(Entities STATIC
         Entities/CartItem.h
         Entities/Cart.cpp
         Entities/Cart.h
+        Entities/OrderStatus.cpp
+        Entities/Payment.cpp
+        Entities/CashOnDelivery.cpp
+        Entities/CardPayment.cpp
+        Entities/CreditCard.cpp
+        Entities/DebitCard.cpp
+        Entities/Order.cpp
+        Entities/Shop.cpp
+        Entities/User.cpp
+        Entities/Customer.cpp
+        Entities/ShopOwner.cpp
+        Entities/Admin.cpp
 )
 target_include_directories(Entities PUBLIC Entities)
 
