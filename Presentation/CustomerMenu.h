@@ -25,8 +25,11 @@ private:
     void manageCart();
     int askCartProductId();   // sepetteki bir ürünün ID'si girilene kadar sorar, 0 = geri
     void printCart() const;
-    void placeOrder();
-    std::unique_ptr<Payment> choosePayment(double amount);
+    bool placeOrder();   // sipariş verildiyse true, ödemeden vazgeçildiyse false
+    std::unique_ptr<Payment> choosePayment(double amount);   // vazgeçilirse nullptr
+    // Geçerli değer girilene kadar sorar; "0" girilirse boş string döner (vazgeç)
+    std::string askCardNumber();
+    std::string askExpiry();
     void printCustomerOrder(const Order& order) const;
     void showMyOrders();   // siparişler + alt menü (puan verme)
     void rateOrder(const std::vector<const Order*>& rateableOrders);

@@ -2,6 +2,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <utility>
+#include "CardPayment.h"
 #include "CashOnDelivery.h"
 #include "CreditCard.h"
 #include "DebitCard.h"
@@ -144,8 +145,9 @@ void CustomerMenu::manageCart() {
             } else if (choice == 3) {
                 cart.clear();
             } else {
-                placeOrder();
-                return;   // sipariş verilince sepet boşalır, ana menüye dönülür
+                if (placeOrder())
+                    return;   // sipariş verilince sepet boşalır, ana menüye dönülür
+                // ödemeden vazgeçildiyse sepet ekranında kalınır
             }
         } catch (const exception& e) {
             cout << "Error: " << e.what() << "\n";
@@ -172,29 +174,72 @@ unique_ptr<Payment> CustomerMenu::choosePayment(double amount) {
     cout << "Payment method:\n"
          << "1. Cash on delivery\n"
          << "2. Credit card\n"
-         << "3. Debit card\n";
-    int choice = InputHelper::readInt("Choice: ", 1, 3);
+         << "3. Debit card\n"
+         << "0. Cancel\n";
+    int choice = InputHelper::readInt("Choice: ", 0, 3);
+    if (choice == 0)
+        return nullptr;
 
     if (choice == 1)
         return make_unique<CashOnDelivery>(amount);
 
-    string cardNumber = InputHelper::readString("Card number (16 digits): ");
-    string expiry = InputHelper::readString("Expiry date (MM/YY): ");
+    // Her alan girildiği anda kontrol edilir; hatalıysa yalnızca o alan tekrar sorulur
+    string cardNumber = askCardNumber();
+    if (cardNumber.empty())
+        return nullptr;
+    string expiry = askExpiry();
+    if (expiry.empty())
+        return nullptr;
+
     if (choice == 2) {
-        int installments = InputHelper::readInt("Installments (1-12): ", 1, 12);
+        int installments = InputHelper::readInt("Installments (1-12, 0 = cancel): ", 0, 12);
+        if (installments == 0)
+            return nullptr;
         return make_unique<CreditCard>(amount, cardNumber, expiry, installments);
     }
     return make_unique<DebitCard>(amount, cardNumber, expiry);
 }
 
-void CustomerMenu::placeOrder() {
+// Kurallar CardPayment'ta; menü yalnızca sorar ve mesajı gösterir
+string CustomerMenu::askCardNumber() {
+    while (true) {
+        string input = InputHelper::readString("Card number (16 digits, 0 = cancel): ");
+        if (input == "0")
+            return "";
+        string cardNumber = CardPayment::normalizeCardNumber(input);   // boşluklar silinir
+        string error = CardPayment::validateCardNumber(cardNumber);
+        if (error.empty())
+            return cardNumber;
+        cout << "Error: " << error << "\n";
+    }
+}
+
+string CustomerMenu::askExpiry() {
+    while (true) {
+        string input = InputHelper::readString("Expiry date (MM/YY, 0 = cancel): ");
+        if (input == "0")
+            return "";
+        string expiry = CardPayment::normalizeExpiry(input);   // "1228" -> "12/28"
+        string error = CardPayment::validateExpiry(expiry);
+        if (error.empty())
+            return expiry;
+        cout << "Error: " << error << "\n";
+    }
+}
+
+bool CustomerMenu::placeOrder() {
     if (cart.isEmpty())
         throw runtime_error("Cannot place an order with an empty cart");
 
     cout << "Amount to pay: " << cart.getTotal() << " TL\n";
     unique_ptr<Payment> payment = choosePayment(cart.getTotal());
+    if (!payment) {
+        cout << "Payment cancelled. Your cart is unchanged.\n";
+        return false;
+    }
     int orderId = orderService.placeOrder(customerId, cart, std::move(payment));
     cout << "Order #" << orderId << " has been placed. Thank you!\n";
+    return true;
 }
 
 void CustomerMenu::showMyOrders() {
