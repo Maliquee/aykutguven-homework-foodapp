@@ -28,11 +28,14 @@ add_library(Entities STATIC
 target_include_directories(Entities PUBLIC Entities)
 
 # --- DataAccess katmanı ---
-#add_library(DataAccess STATIC
-#        DataAccess/UserRepository.cpp
-#)
-#target_include_directories(DataAccess PUBLIC DataAccess)
-#target_link_libraries(DataAccess PUBLIC Entities)
+add_library(DataAccess STATIC
+        DataAccess/FileHelper.cpp
+        DataAccess/UserRepository.cpp
+        DataAccess/ShopRepository.cpp
+        DataAccess/OrderRepository.cpp
+)
+target_include_directories(DataAccess PUBLIC DataAccess)
+target_link_libraries(DataAccess PUBLIC Entities)
 
 # --- Business katmanı ---
 #add_library(Business STATIC
