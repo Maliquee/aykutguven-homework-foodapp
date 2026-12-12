@@ -74,15 +74,19 @@ void CustomerMenu::browseShop() {
             return;
         int quantity = InputHelper::readInt("Quantity: ", 1, 1000);
 
-        // Tasarım kararı: sepet tek mağazaya bağlı
-        if (!cart.isEmpty() && cart.getShopId() != shopId) {
-            if (!InputHelper::readYesNo("Your cart has items from another shop. Clear the cart?"))
-                continue;
-            cart.clear();
-        }
-
         try {
-            cartService.addToCart(cart, shopId, productId, quantity);
+            // Tasarım kararı: sepet tek mağazaya bağlı
+            if (!cart.isEmpty() && cart.getShopId() != shopId) {
+                // Ürün önce yeni, boş bir sepete eklenir: ürün / stok kontrolü geçmezse
+                // hata fırlar ve mevcut sepet hiç değişmemiş olur
+                Cart newCart;
+                cartService.addToCart(newCart, shopId, productId, quantity);
+                if (!InputHelper::readYesNo("Your cart has items from another shop. Clear the cart?"))
+                    continue;
+                cart = newCart;
+            } else {
+                cartService.addToCart(cart, shopId, productId, quantity);
+            }
             cout << "Added to cart. Cart total: " << cart.getTotal() << " TL\n";
         } catch (const exception& e) {
             cout << "Error: " << e.what() << "\n";
