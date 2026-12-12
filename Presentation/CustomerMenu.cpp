@@ -119,18 +119,23 @@ void CustomerMenu::manageCart() {
         if (choice == 0)
             return;
 
-        if (choice == 1) {
-            int productId = InputHelper::readInt("Product id: ", 1, 1000000);
-            int quantity = InputHelper::readInt("New quantity: ", 1, 1000);
-            cartService.updateQuantity(cart, productId, quantity);
-        } else if (choice == 2) {
-            int productId = InputHelper::readInt("Product id: ", 1, 1000000);
-            cartService.removeFromCart(cart, productId);
-        } else if (choice == 3) {
-            cart.clear();
-        } else {
-            placeOrder();
-            return;   // sipariş verilince sepet boşalır, ana menüye dönülür
+        // Hata burada yakalanır: kullanıcı ana menüye atılmaz, sepet ekranında kalır
+        try {
+            if (choice == 1) {
+                int productId = InputHelper::readInt("Product id: ", 1, 1000000);
+                int quantity = InputHelper::readInt("New quantity: ", 1, 1000);
+                cartService.updateQuantity(cart, productId, quantity);
+            } else if (choice == 2) {
+                int productId = InputHelper::readInt("Product id: ", 1, 1000000);
+                cartService.removeFromCart(cart, productId);
+            } else if (choice == 3) {
+                cart.clear();
+            } else {
+                placeOrder();
+                return;   // sipariş verilince sepet boşalır, ana menüye dönülür
+            }
+        } catch (const exception& e) {
+            cout << "Error: " << e.what() << "\n";
         }
     }
 }
