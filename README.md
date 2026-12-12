@@ -46,10 +46,8 @@ Ana menülerde az seçenek vardır; işlemler ilgili ekranın içindeki alt men�
 2. **View incoming orders:** siparişler (müşteri, adres, durum, tutar, ödeme, ürünler). Alt menüde ilerletilebilir sipariş varsa **Advance order status** (ör. `Order #2: Received -> Preparing`), iptal edilebilir sipariş varsa **Cancel order** (onay sorulur, stok geri eklenir).
 
 **Admin**
-1. **List shops:** mağazalar, sahipleri, ürün sayısı ve puanı.
-2. **Add shop:** mağaza ve sahibinin hesabı birlikte oluşturulur.
-3. **Delete shop:** mağaza ve sahibinin hesabı silinir, aktif (Received / Preparing) siparişleri iptal edilir.
-4. **List all users:** tüm kullanıcılar, rolleri ve role özel bilgileri.
+1. **Manage shops:** mağazalar (sahibi, ürün sayısı, puanı); alt menüde **Add shop** (mağaza ve sahibinin hesabı birlikte oluşturulur) ve mağaza varsa **Delete shop** (onay sorulur; sahibinin hesabı silinir, aktif Received / Preparing siparişleri iptal edilir).
+2. **List all users:** tüm kullanıcılar, rolleri ve role özel bilgileri.
 
 ## Katmanlar
 

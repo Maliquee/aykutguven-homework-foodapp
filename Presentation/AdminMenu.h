@@ -5,13 +5,16 @@
 #include "Menu.h"
 #include "ShopService.h"
 
+// Ana menüde iki seçenek var; mağaza ekleme / silme "Manage shops" ekranının içinde yapılır
 class AdminMenu : public Menu {
 private:
     std::string adminName;
     ShopService& shopService;
     AuthService& authService;
 
+    void manageShops();
     bool listShops();   // mağaza yoksa false
+    int askShopId(const std::string& prompt);   // geçerli bir ID girilene kadar sorar, 0 = geri
     void addShop();
     void deleteShop();
     void listUsers() const;
