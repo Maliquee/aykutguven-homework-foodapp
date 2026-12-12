@@ -18,23 +18,21 @@ string CustomerMenu::getTitle() const { return "Customer Menu - " + customerName
 void CustomerMenu::printOptions() const {
     cout << "1. List shops\n"
          << "2. Browse a shop / add to cart\n"
-         << "3. View cart\n"
-         << "4. Place order\n"
-         << "5. My orders\n"
-         << "6. Rate a delivered order\n"
+         << "3. View cart / place order\n"
+         << "4. My orders\n"
+         << "5. Rate a delivered order\n"
          << "0. Logout\n";
 }
 
-int CustomerMenu::getOptionCount() const { return 6; }
+int CustomerMenu::getOptionCount() const { return 5; }
 
 void CustomerMenu::handleChoice(int choice) {
     switch (choice) {
         case 1: listShops();    break;
         case 2: browseShop();   break;
         case 3: manageCart();   break;
-        case 4: placeOrder();   break;
-        case 5: listMyOrders(); break;
-        case 6: rateOrder();    break;
+        case 4: listMyOrders(); break;
+        case 5: rateOrder();    break;
         default: break;
     }
 }
@@ -112,8 +110,8 @@ void CustomerMenu::manageCart() {
         if (cart.isEmpty())
             return;
 
-        cout << "1. Change quantity  2. Remove item  3. Clear cart  0. Back\n";
-        int choice = InputHelper::readInt("Choice: ", 0, 3);
+        cout << "1. Change quantity  2. Remove item  3. Clear cart  4. Place order  0. Back\n";
+        int choice = InputHelper::readInt("Choice: ", 0, 4);
         if (choice == 0)
             return;
 
@@ -124,8 +122,11 @@ void CustomerMenu::manageCart() {
         } else if (choice == 2) {
             int productId = InputHelper::readInt("Product id: ", 1, 1000000);
             cartService.removeFromCart(cart, productId);
-        } else {
+        } else if (choice == 3) {
             cart.clear();
+        } else {
+            placeOrder();
+            return;   // sipariş verilince sepet boşalır, ana menüye dönülür
         }
     }
 }
@@ -154,7 +155,7 @@ void CustomerMenu::placeOrder() {
     if (cart.isEmpty())
         throw runtime_error("Cannot place an order with an empty cart");
 
-    printCart();
+    cout << "Amount to pay: " << cart.getTotal() << " TL\n";
     unique_ptr<Payment> payment = choosePayment(cart.getTotal());
     int orderId = orderService.placeOrder(customerId, cart, std::move(payment));
     cout << "Order #" << orderId << " has been placed. Thank you!\n";
