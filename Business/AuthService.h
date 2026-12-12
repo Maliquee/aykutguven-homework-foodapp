@@ -11,7 +11,10 @@ class AuthService {
 private:
     UserRepository& userRepository;
 
-    // email ve şifre kuralları + email tekrar kontrolü
+    // "Ali@PDK.com" -> "ali@pdk.com": aynı adres farklı yazılsa da tek hesap olsun
+    static std::string normalizeEmail(const std::string& email);
+
+    // email ve şifre kuralları + email tekrar kontrolü (email küçük harfle gelmeli)
     void validateNewUser(const std::string& email, const std::string& password);
 
 public:

@@ -1,4 +1,5 @@
 #include "AuthService.h"
+#include <cctype>
 #include <memory>
 #include <stdexcept>
 #include "Admin.h"
@@ -7,6 +8,13 @@
 using namespace std;
 
 AuthService::AuthService(UserRepository& userRepository) : userRepository(userRepository) {}
+
+string AuthService::normalizeEmail(const string& email) {
+    string result = email;
+    for (char& c : result)
+        c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+    return result;
+}
 
 void AuthService::validateNewUser(const string& email, const string& password) {
     if (email.find('@') == string::npos || email.find('.') == string::npos)
@@ -18,7 +26,7 @@ void AuthService::validateNewUser(const string& email, const string& password) {
 }
 
 const User* AuthService::login(const string& email, const string& password) {
-    User* user = userRepository.findByEmail(email);
+    User* user = userRepository.findByEmail(normalizeEmail(email));
     if (user == nullptr || !user->checkPassword(password))
         throw runtime_error("Invalid email or password");
     return user;
@@ -26,26 +34,29 @@ const User* AuthService::login(const string& email, const string& password) {
 
 int AuthService::registerCustomer(const string& name, const string& email,
                                   const string& password, const string& address) {
-    validateNewUser(email, password);
+    string lowerEmail = normalizeEmail(email);
+    validateNewUser(lowerEmail, password);
     int id = userRepository.getNextId();
-    userRepository.add(make_unique<Customer>(id, name, email, password, address));
+    userRepository.add(make_unique<Customer>(id, name, lowerEmail, password, address));
     userRepository.saveToFile();
     return id;
 }
 
 int AuthService::registerShopOwner(const string& name, const string& email,
                                    const string& password, int shopId) {
-    validateNewUser(email, password);
+    string lowerEmail = normalizeEmail(email);
+    validateNewUser(lowerEmail, password);
     int id = userRepository.getNextId();
-    userRepository.add(make_unique<ShopOwner>(id, name, email, password, shopId));
+    userRepository.add(make_unique<ShopOwner>(id, name, lowerEmail, password, shopId));
     userRepository.saveToFile();
     return id;
 }
 
 int AuthService::registerAdmin(const string& name, const string& email, const string& password) {
-    validateNewUser(email, password);
+    string lowerEmail = normalizeEmail(email);
+    validateNewUser(lowerEmail, password);
     int id = userRepository.getNextId();
-    userRepository.add(make_unique<Admin>(id, name, email, password));
+    userRepository.add(make_unique<Admin>(id, name, lowerEmail, password));
     userRepository.saveToFile();
     return id;
 }
