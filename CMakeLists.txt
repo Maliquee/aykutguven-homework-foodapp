@@ -50,12 +50,17 @@ target_include_directories(Business PUBLIC Business)
 target_link_libraries(Business PUBLIC DataAccess)
 
 # --- Presentation katmanı ---
-#add_library(Presentation STATIC
-#        Presentation/CustomerMenu.cpp
-#)
-#target_include_directories(Presentation PUBLIC Presentation)
-#target_link_libraries(Presentation PUBLIC Business)
+add_library(Presentation STATIC
+        Presentation/InputHelper.cpp
+        Presentation/Menu.cpp
+        Presentation/MainMenu.cpp
+        Presentation/CustomerMenu.cpp
+        Presentation/ShopOwnerMenu.cpp
+        Presentation/AdminMenu.cpp
+)
+target_include_directories(Presentation PUBLIC Presentation)
+target_link_libraries(Presentation PUBLIC Business)
 
 # --- Uygulama ---
 add_executable(PdkProject main.cpp)
-target_link_libraries(PdkProject PRIVATE Entities)   # sonra: Presentation
+target_link_libraries(PdkProject PRIVATE Presentation)

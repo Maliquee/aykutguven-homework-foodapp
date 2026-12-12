@@ -1,34 +1,47 @@
+#include <exception>
+#include <iomanip>
 #include <iostream>
-#include "Cart.h"
-#include "CartItem.h"
-#include "Product.h"
+#include "AuthService.h"
+#include "CartService.h"
+#include "DataSeeder.h"
+#include "MainMenu.h"
+#include "OrderRepository.h"
+#include "OrderService.h"
+#include "RatingService.h"
+#include "ShopRepository.h"
+#include "ShopService.h"
+#include "UserRepository.h"
 using namespace std;
 
 int main() {
-    // Test: create a product and check stock operations
-    Product lahmacun(1, "Lahmacun", 80.0, 20);
+    cout << fixed << setprecision(2);   // fiyatlar 2 basamakla gösterilsin
 
-    cout << lahmacun.getName() << " - " << lahmacun.getPrice() << " TL\n";
+    try {
+        // 1) DataAccess: veriler .txt dosyalarından okunur
+        UserRepository userRepository("users.txt");
+        ShopRepository shopRepository("shops.txt");
+        OrderRepository orderRepository("orders.txt");
+        userRepository.loadFromFile();
+        shopRepository.loadFromFile();
+        orderRepository.loadFromFile();
 
-    if (lahmacun.isInStock(3))
-        lahmacun.decreaseStock(3);
+        // 2) Business: servisler repository'lere bağlanır
+        AuthService authService(userRepository);
+        ShopService shopService(shopRepository, authService);
+        CartService cartService(shopRepository);
+        OrderService orderService(orderRepository, shopRepository);
+        RatingService ratingService(orderRepository, shopRepository);
 
-    cout << "Remaining stock: " << lahmacun.getStock() << "\n";
-    CartItem item(1,"Lahmacun", 80.0,3);
-    cout<<item.getProductName() << " x" <<item.getQuantity() << " = " << item.getSubtotal() << "TL\n";
+        // İlk çalıştırmada örnek veri
+        DataSeeder::seedIfEmpty(authService, shopService);
 
-    Product ayran(2, "Ayran", 20.0, 50);
-
-    Cart cart;
-    cart.addItem(1, lahmacun, 2);
-    cart.addItem(1, ayran, 2);
-    cart.addItem(1, lahmacun, 1);
-
-    for (const CartItem& ci : cart.getItems())
-        cout << ci.getProductName() << " x" << ci.getQuantity()
-             << " = " << ci.getSubtotal() << " TL\n";
-
-    cout << "Total: " << cart.getTotal() << " TL\n";
-
+        // 3) Presentation: uygulama başlar
+        MainMenu mainMenu(authService, shopService, cartService, orderService, ratingService);
+        mainMenu.run();
+        cout << "Goodbye!\n";
+    } catch (const exception& e) {
+        cout << "Unexpected error: " << e.what() << "\n";
+        return 1;
+    }
     return 0;
 }
